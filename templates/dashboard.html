@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ARK // ARENA - Security Arena Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Orbitron:wght@600;800;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Shared Colors */
+      --bg-darkest: #040406;
+      --bg-panel: rgba(10, 10, 16, 0.75);
+      --border-color: rgba(255, 255, 255, 0.05);
+      --text-main: #e2e8f0;
+      --text-muted: #64748b;
+      --font-orbitron: 'Orbitron', sans-serif;
+      --font-mono: 'Fira Code', monospace;
+      --font-sans: 'Inter', sans-serif;
+
+      /* Defender Mode Palettes */
+      --def-accent: #00f2fe;
+      --def-bg: #070e1b;
+      --def-glow: rgba(0, 242, 254, 0.25);
+      --def-border: rgba(0, 242, 254, 0.35);
+      --def-success: #10b981;
+
+      /* Attacker Mode Palettes */
+      --atk-accent: #ff2a54;
+      --atk-bg: #0f050b;
+      --atk-glow: rgba(255, 42, 84, 0.25);
+      --atk-border: rgba(255, 42, 84, 0.35);
+      --atk-warning: #f97316;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-darkest);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Mode Dependent Body Styling */
+    body.mode-defender {
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(0, 242, 254, 0.07) 0px, transparent 60%),
+        radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.04) 0px, transparent 60%);
+    }
+
+    body.mode-attacker {
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(255, 42, 84, 0.07) 0px, transparent 60%),
+        radial-gradient(at 100% 100%, rgba(249, 115, 22, 0.04) 0px, transparent 60%);
+    }
+
+    /* Scanlines Overlay for retro hacker look */
+    body::before {
+      content: " ";
+      display: block;
+      position: absolute;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+      z-index: 999;
+      background-size: 100% 4px, 6px 100%;
+      pointer-events: none;
+    }
+
+    /* Header */
+    header {
+      background: rgba(4, 4, 6, 0.95);
+      border-bottom: 2px solid var(--border-color);
+      padding: 10px 24px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      z-index: 10;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    body.mode-defender header { border-bottom-color: rgba(0, 242, 254, 0.2); }
+    body.mode-attacker header { border-bottom-color: rgba(255, 42, 84, 0.2); }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-logo {
+      font-family: var(--font-orbitron);
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #fff;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+    }
+
+    .brand-logo span {
+      background: linear-gradient(90deg, #ff2a54, #00f2fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-mode-badge {
+      font-family: var(--font-orbitron);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      padding: 3px 10px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    body.mode-defender .brand-mode-badge {
+      background: rgba(0, 242, 254, 0.15);
+      color: var(--def-accent);
+      border: 1px solid var(--def-accent);
+      box-shadow: 0 0 8px var(--def-glow);
+    }
+
+    body.mode-attacker .brand-mode-badge {
+      background: rgba(255, 42, 84, 0.15);
+      color: var(--atk-accent);
+      border: 1px solid var(--atk-accent);
+      box-shadow: 0 0 8px var(--atk-glow);
+    }
+
+    /* Cyber Arena Timer */
+    .arena-timer {
+      font-family: var(--font-orbitron);
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-shadow: 0 0 15px rgba(255,255,255,0.3);
+    }
+
+    body.mode-defender .arena-timer { color: var(--def-accent); text-shadow: 0 0 10px var(--def-glow); }
+    body.mode-attacker .arena-timer { color: var(--atk-accent); text-shadow: 0 0 10px var(--atk-glow); }
+
+    .header-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Mode switcher buttons */
+    .mode-switcher {
+      display: flex;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .btn-switch-mode {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-orbitron);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s;
+    }
+
+    .btn-switch-mode.active-def {
+      background: var(--def-accent);
+      color: #000;
+      box-shadow: 0 0 10px var(--def-glow);
+    }
+
+    .btn-switch-mode.active-atk {
+      background: var(--atk-accent);
+      color: #fff;
+      box-shadow: 0 0 10px var(--atk-glow);
+    }
+
+    .btn-close-lab {
+      background: rgba(255, 42, 84, 0.1);
+      border: 1px solid var(--atk-accent);
+      color: var(--atk-accent);
+      font-family: var(--font-orbitron);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s;
+      animation: pulsate-border 2s infinite alternate;
+    }
+
+    @keyframes pulsate-border {
+      0% { border-color: rgba(255, 42, 84, 0.4); box-shadow: 0 0 4px rgba(255, 42, 84, 0.1); }
+      100% { border-color: var(--atk-accent); box-shadow: 0 0 12px rgba(255, 42, 84, 0.35); }
+    }
+
+    .btn-close-lab:hover {
+      background: var(--atk-accent);
+      color: #fff;
+      box-shadow: 0 0 20px var(--atk-glow);
+    }
+
+    /* Main Container Layout */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-rows: 1fr 200px;
+      padding: 14px;
+      gap: 14px;
+      overflow: hidden;
+      height: calc(100vh - 58px);
+    }
+
+    .top-panel-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    /* 5-Card Module Grid */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: 1fr 1fr;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    /* Responsive placements to look just like the 5 card layout */
+    .module-card {
+      background: rgba(6, 6, 10, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    body.mode-defender .module-card { border-color: rgba(0, 242, 254, 0.15); }
+    body.mode-attacker .module-card { border-color: rgba(255, 42, 84, 0.15); }
+
+    body.mode-defender .module-card:hover { border-color: var(--def-accent); box-shadow: 0 0 12px rgba(0, 242, 254, 0.1); }
+    body.mode-attacker .module-card:hover { border-color: var(--atk-accent); box-shadow: 0 0 12px rgba(255, 42, 84, 0.1); }
+
+    /* specific grid spans for 5 cards: 3 on top, 2 on bottom */
+    .card-orchestrator { grid-column: span 2; }
+    .card-recon, .card-auditor { grid-column: span 2; }
+    .card-autoexploit, .card-watcher { grid-column: span 2; }
+    .card-injector, .card-responder { grid-column: 1 / span 3; }
+    .card-exfil, .card-integrity { grid-column: 4 / span 3; }
+
+    .card-header {
+      padding: 8px 14px;
+      background: rgba(255, 255, 255, 0.01);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    body.mode-defender .card-header { border-bottom-color: rgba(0, 242, 254, 0.15); background: rgba(0, 242, 254, 0.02); }
+    body.mode-attacker .card-header { border-bottom-color: rgba(255, 42, 84, 0.15); background: rgba(255, 42, 84, 0.02); }
+
+    .card-title {
+      font-family: var(--font-orbitron);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    body.mode-defender .card-title { color: var(--def-accent); }
+    body.mode-attacker .card-title { color: var(--atk-accent); }
+
+    .card-status {
+      font-size: 8px;
+      font-family: var(--font-mono);
+      padding: 1px 5px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+
+    body.mode-defender .card-status { background: rgba(0, 242, 254, 0.1); color: var(--def-accent); border: 1px solid rgba(0, 242, 254, 0.2); }
+    body.mode-attacker .card-status { background: rgba(255, 42, 84, 0.1); color: var(--atk-accent); border: 1px solid rgba(255, 42, 84, 0.2); }
+
+    .card-body {
+      flex: 1;
+      padding: 10px 14px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1.4;
+      background: #020204;
+    }
+
+    .card-log-line {
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+    
+    .card-log-line.active { color: var(--def-accent); }
+    body.mode-attacker .card-log-line.active { color: var(--atk-accent); }
+    .card-log-line.warning { color: var(--atk-warning); }
+    .card-log-line.success { color: var(--def-success); }
+    .card-log-line.error { color: #ef4444; }
+
+    /* Right Panel (Service Info / Flag Info) */
+    .right-sidebar-panel {
+      background: rgba(6, 6, 10, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    }
+
+    body.mode-defender .right-sidebar-panel { border-color: rgba(0, 242, 254, 0.2); }
+    body.mode-attacker .right-sidebar-panel { border-color: rgba(255, 42, 84, 0.2); }
+
+    .sidebar-header {
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.01);
+      border-bottom: 1px solid var(--border-color);
+      font-family: var(--font-orbitron);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    
+    body.mode-defender .sidebar-header { color: var(--def-accent); border-bottom-color: rgba(0, 242, 254, 0.2); }
+    body.mode-attacker .sidebar-header { color: var(--atk-accent); border-bottom-color: rgba(255, 42, 84, 0.2); }
+
+    .sidebar-body {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Grid boxes in sidebar just like image */
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .status-box {
+      background: rgba(255, 255, 255, 0.01);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 6px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    body.mode-defender .status-box { border-color: rgba(0, 242, 254, 0.08); }
+    body.mode-attacker .status-box { border-color: rgba(255, 42, 84, 0.08); }
+
+    .status-box-title {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .status-box-val {
+      font-family: var(--font-orbitron);
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    body.mode-defender .status-box-val.glowing { color: var(--def-success); text-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
+    body.mode-defender .status-box-val.glowing-cyan { color: var(--def-accent); text-shadow: 0 0 10px var(--def-glow); }
+    
+    body.mode-attacker .status-box-val.glowing { color: var(--atk-accent); text-shadow: 0 0 10px var(--atk-glow); }
+    body.mode-attacker .status-box-val.glowing-orange { color: var(--atk-warning); text-shadow: 0 0 10px rgba(249, 115, 22, 0.4); }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    
+    body.mode-defender .status-dot { background: var(--def-success); box-shadow: 0 0 6px var(--def-success); }
+    body.mode-attacker .status-dot { background: var(--atk-accent); box-shadow: 0 0 6px var(--atk-accent); }
+
+    /* Target / Vulnerability Info Container */
+    .info-container {
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border-color);
+      padding: 12px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      flex: 1;
+      overflow-y: auto;
+      max-height: 200px;
+    }
+    
+    body.mode-defender .info-container { border-color: rgba(0, 242, 254, 0.1); }
+    body.mode-attacker .info-container { border-color: rgba(255, 42, 84, 0.1); }
+
+    .info-list-title {
+      font-family: var(--font-orbitron);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .info-list-item {
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(255,255,255,0.02);
+      color: var(--text-main);
+    }
+    
+    .info-list-item.secured { color: var(--def-success); }
+    .info-list-item.exploited { color: var(--atk-accent); }
+
+    /* WAF Switch in Defender mode */
+    .def-waf-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(0, 242, 254, 0.15);
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-top: auto;
+    }
+
+    .waf-switch-label {
+      font-family: var(--font-orbitron);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--def-accent);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 20px;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(255, 255, 255, 0.1);
+      transition: .3s;
+      border-radius: 34px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 12px; width: 12px;
+      left: 3px; bottom: 3px;
+      background-color: var(--text-muted);
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: rgba(16, 185, 129, 0.2);
+      border-color: var(--def-success);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+      background-color: var(--def-success);
+      box-shadow: 0 0 6px var(--def-success);
+    }
+
+    /* Attacker Control Panel & Parameters */
+    .atk-launch-panel {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.01);
+      border: 1px solid rgba(255, 42, 84, 0.1);
+      padding: 12px;
+      border-radius: 6px;
+    }
+
+    .atk-form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .atk-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .atk-field label {
+      font-size: 8px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .atk-field input {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border-color);
+      padding: 4px 8px;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      border-radius: 4px;
+      outline: none;
+    }
+
+    .atk-field input:focus { border-color: var(--atk-accent); }
+
+    .btn-launch-attack {
+      width: 100%;
+      background: linear-gradient(135deg, var(--atk-accent), var(--atk-warning));
+      border: none;
+      color: #fff;
+      font-family: var(--font-orbitron);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      padding: 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 0 10px var(--atk-glow);
+      transition: all 0.2s;
+    }
+
+    .btn-launch-attack:hover {
+      box-shadow: 0 0 18px var(--atk-glow);
+      transform: translateY(-1px);
+    }
+    
+    .btn-launch-attack.stop {
+      background: #fff;
+      color: #000;
+      box-shadow: 0 0 15px rgba(255,255,255,0.2);
+    }
+
+    .btn-launch-attack:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    /* CRM POPUP SANDBOX */
+    .sandbox-trigger-btn {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 6px;
+      font-family: var(--font-orbitron);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      border-radius: 4px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s;
+      width: 100%;
+      text-align: center;
+      margin-top: 6px;
+    }
+    
+    .sandbox-trigger-btn:hover {
+      background: rgba(255,255,255,0.08);
+      border-color: var(--def-accent);
+    }
+
+    .crm-sandbox-modal {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      width: 80vw;
+      height: 80vh;
+      z-index: 1001;
+      background: #f7f8fa;
+      border: 2px solid var(--def-accent);
+      border-radius: 12px;
+      box-shadow: 0 10px 50px rgba(0, 242, 254, 0.3);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      transition: all 0.3s;
+    }
+    
+    .crm-sandbox-modal.active {
+      display: flex;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .sandbox-modal-header {
+      background: #111827;
+      padding: 10px 16px;
+      border-bottom: 2px solid var(--def-accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sandbox-modal-title {
+      font-family: var(--font-orbitron);
+      font-size: 11px;
+      color: var(--def-accent);
+      font-weight: 700;
+    }
+
+    .sandbox-modal-close {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    
+    .sandbox-modal-close:hover { color: var(--atk-accent); }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0,0,0,0.8);
+      z-index: 1000;
+      display: none;
+    }
+    
+    .modal-overlay.active { display: block; }
+
+    /* Bottom Panel: Event Timeline */
+    .timeline-panel {
+      background: rgba(4, 4, 6, 0.95);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    }
+
+    body.mode-defender .timeline-panel { border-color: rgba(0, 242, 254, 0.2); }
+    body.mode-attacker .timeline-panel { border-color: rgba(255, 42, 84, 0.2); }
+
+    .timeline-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1.5;
+    }
+
+    .timeline-row {
+      margin-bottom: 4px;
+      display: flex;
+      gap: 12px;
+      white-space: nowrap;
+    }
+
+    .timeline-time {
+      color: var(--text-muted);
+    }
+
+    .timeline-tag {
+      font-family: var(--font-orbitron);
+      font-weight: 800;
+      width: 44px;
+      display: inline-block;
+      text-transform: uppercase;
+    }
+
+    .tag-inf { color: var(--def-accent); }
+    .tag-def { color: var(--def-success); }
+    .tag-waf { color: var(--def-accent); }
+    .tag-atk { color: var(--atk-accent); }
+    .tag-exp { color: var(--atk-warning); }
+    .tag-sys { color: var(--text-muted); }
+
+    .timeline-content {
+      color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .timeline-content.alert { color: var(--atk-accent); font-weight: 700; }
+    .timeline-content.secure { color: var(--def-success); }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.06); border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
+
+    /* Fullscreen Overlay for Shutdown */
+    .shutdown-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: #020204;
+      z-index: 2000;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-family: var(--font-mono);
+    }
+
+    .shutdown-box {
+      border: 1px solid rgba(255, 42, 84, 0.25);
+      background: rgba(255, 42, 84, 0.01);
+      padding: 40px 60px;
+      border-radius: 8px;
+      text-align: center;
+      max-width: 500px;
+      box-shadow: 0 0 40px rgba(255, 42, 84, 0.05);
+      position: relative;
+    }
+
+    .shutdown-box::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 2px;
+      background: var(--atk-accent);
+      box-shadow: 0 0 10px var(--atk-accent);
+      animation: scan-line 3s infinite linear;
+    }
+
+    @keyframes scan-line {
+      0% { top: 0%; }
+      50% { top: 100%; }
+      100% { top: 0%; }
+    }
+
+    .shutdown-icon {
+      font-size: 40px;
+      color: var(--atk-accent);
+      margin-bottom: 20px;
+      font-family: var(--font-orbitron);
+      text-shadow: 0 0 10px var(--atk-glow);
+    }
+
+    .shutdown-title {
+      font-family: var(--font-orbitron);
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--atk-accent);
+      margin-bottom: 12px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      text-shadow: 0 0 10px var(--atk-glow);
+    }
+
+    .shutdown-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .shutdown-status {
+      font-size: 10px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body class="mode-{{ current_mode }}">
+
+  <header>
+    <!-- Brand Title -->
+    <div class="brand">
+      <div class="brand-logo">ARK<span>//</span>ARENA</div>
+      <div class="brand-mode-badge" id="headerModeLabel">{{ current_mode }}</div>
+    </div>
+    
+    <!-- Central Digital Combat Timer -->
+    <div class="arena-timer" id="arenaTimer">27:15</div>
+    
+    <!-- Action buttons -->
+    <div class="header-actions">
+      <!-- WAF (Only for Integrated View, but kept globally) -->
+      <div class="mode-switcher" id="modeSelectorPanel">
+        <button class="btn-switch-mode" id="btnSwitchDef">Defender</button>
+        <button class="btn-switch-mode" id="btnSwitchAtk">Attacker</button>
+      </div>
+
+      <!-- Environment Terminate Button -->
+      <button class="btn-close-lab" id="btnCloseLab">Close Lab</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="top-panel-grid">
+      
+      <!-- 5-Module Arena Grid (Left) -->
+      <div class="modules-grid" id="arenaModulesGrid">
+        <!-- Dynamically Populated by Current Mode -->
+      </div>
+
+      <!-- Right Sidebar (State/Capture Dashboard) -->
+      <div class="right-sidebar-panel">
+        <div class="sidebar-header" id="sidebarTitle">サービス状態</div>
+        <div class="sidebar-body" id="sidebarBody">
+          <!-- Dynamically Populated by Current Mode -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Panel: Event Timeline -->
+    <div class="timeline-panel">
+      <div class="card-header">
+        <div class="card-title">イベントタイムライン</div>
+        <span class="card-status" id="timelineCount">0 Events</span>
+      </div>
+      <div class="timeline-body" id="timelineBody">
+        <!-- Log rows generated dynamically -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Sandbox CRM Popup Modal for Defender Mode -->
+  <div class="modal-overlay" id="sandboxOverlay"></div>
+  <div class="crm-sandbox-modal" id="sandboxModal">
+    <div class="sandbox-modal-header">
+      <div class="sandbox-modal-title">CRM Sandbox - Isolation Virtual Environment</div>
+      <button class="sandbox-modal-close" id="btnSandboxClose">&times;</button>
+    </div>
+    <div style="flex: 1;">
+      <iframe src="/" id="crmFrame"></iframe>
+    </div>
+  </div>
+
+  <!-- Shutdown Fullscreen Overlay -->
+  <div class="shutdown-overlay" id="shutdownOverlay">
+    <div class="shutdown-box">
+      <div class="shutdown-icon">SYS//OFFLINE</div>
+      <div class="shutdown-title">Arena Terminated</div>
+      <div class="shutdown-desc">
+        ARK // ARENA ハッキング対戦ラボ環境は安全にクローズされました。<br>
+        アタッカーの非同期自動実行プロセスは終了し、Flaskサーバーは完全に停止しました。
+      </div>
+      <div class="shutdown-status">CONNECTION STATUS: TERMINATED (200 OK)</div>
+    </div>
+  </div>
+
+  <script>
+    // Configuration & State
+    const currentMode = "{{ current_mode }}"; // 'defender', 'attacker' or 'integrated'
+    let activeView = (currentMode === 'integrated') ? 'defender' : currentMode;
+    let timerSeconds = 1635; // Start at 27:15 (1635 seconds)
+    let lastAuditId = 0;
+    
+    // Attacker State
+    let isAttacking = false;
+    let pollInterval = null;
+    let auditPollInterval = null;
+
+    // Elements
+    const body = document.body;
+    const headerModeLabel = document.getElementById('headerModeLabel');
+    const arenaTimer = document.getElementById('arenaTimer');
+    const modeSelectorPanel = document.getElementById('modeSelectorPanel');
+    const btnSwitchDef = document.getElementById('btnSwitchDef');
+    const btnSwitchAtk = document.getElementById('btnSwitchAtk');
+    const btnCloseLab = document.getElementById('btnCloseLab');
+    const arenaModulesGrid = document.getElementById('arenaModulesGrid');
+    const sidebarTitle = document.getElementById('sidebarTitle');
+    const sidebarBody = document.getElementById('sidebarBody');
+    const timelineBody = document.getElementById('timelineBody');
+    const timelineCount = document.getElementById('timelineCount');
+    const shutdownOverlay = document.getElementById('shutdownOverlay');
+    
+    // Sandbox Elements
+    const sandboxOverlay = document.getElementById('sandboxOverlay');
+    const sandboxModal = document.getElementById('sandboxModal');
+    const btnSandboxClose = document.getElementById('btnSandboxClose');
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      // 1. Digital combat timer ticking
+      setInterval(() => {
+        timerSeconds++;
+        const mins = Math.floor(timerSeconds / 60);
+        const secs = timerSeconds % 60;
+        arenaTimer.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+      }, 1000);
+
+      // 2. Initial Setup based on Route/Mode
+      if (currentMode !== 'integrated') {
+        // Remove switcher tab if on direct routes /admin/defender or /admin/attacker
+        modeSelectorPanel.style.display = 'none';
+      } else {
+        // Integrated tab switcher events
+        btnSwitchDef.addEventListener('click', () => switchActiveView('defender'));
+        btnSwitchAtk.addEventListener('click', () => switchActiveView('attacker'));
+      }
+
+      // Initialize UI Render
+      switchActiveView(activeView);
+
+      // Start Polling Events
+      pollAuditLogs();
+      auditPollInterval = setInterval(pollAuditLogs, 1500);
+
+      // General Events
+      btnCloseLab.addEventListener('click', closeLabEnvironment);
+      btnSandboxClose.addEventListener('click', closeSandbox);
+      sandboxOverlay.addEventListener('click', closeSandbox);
+    });
+
+    // Toggle between Attacker and Defender Views (For integrated mode)
+    function switchActiveView(view) {
+      activeView = view;
+      body.className = `mode-${view}`;
+      headerModeLabel.textContent = view;
+
+      // Update Switcher Active Button class
+      if (currentMode === 'integrated') {
+        btnSwitchDef.className = `btn-switch-mode ${view === 'defender' ? 'active-def' : ''}`;
+        btnSwitchAtk.className = `btn-switch-mode ${view === 'attacker' ? 'active-atk' : ''}`;
+      }
+
+      // Render Grid and Sidebar
+      if (view === 'defender') {
+        renderDefenderView();
+      } else {
+        renderAttackerView();
+      }
+    }
+
+    // Render 5-Modules and State Sidebar for DEFENDER mode
+    function renderDefenderView() {
+      // 1. Render Modules Grid
+      arenaModulesGrid.innerHTML = `
+        <div class="module-card card-orchestrator" id="card-def-orchestrator">
+          <div class="card-header">
+            <div class="card-title">orchestrator</div>
+            <span class="card-status">active</span>
+          </div>
+          <div class="card-body" id="log-def-orchestrator">
+            <div class="card-log-line active">[SYSTEM] Defender Orchestrator initialized.</div>
+            <div class="card-log-line">[SYSTEM] Port 5000: Security Sandbox CRM active.</div>
+            <div class="card-log-line">[SYSTEM] Security audit daemon online.</div>
+          </div>
+        </div>
+        <div class="module-card card-auditor" id="card-def-auditor">
+          <div class="card-header">
+            <div class="card-title">auditor</div>
+            <span class="card-status">ready</span>
+          </div>
+          <div class="card-body" id="log-def-auditor">
+            <div class="card-log-line active">[AUDIT] Database daemon hook verified.</div>
+            <div class="card-log-line">[AUDIT] Monitoring connection events in security_lab.sqlite3</div>
+          </div>
+        </div>
+        <div class="module-card card-autoexploit" id="card-def-watcher">
+          <div class="card-header">
+            <div class="card-title">watcher</div>
+            <span class="card-status" id="wafStatusBadge">waf-off</span>
+          </div>
+          <div class="card-body" id="log-def-watcher">
+            <div class="card-log-line active">[WAF] Suspicious payload heuristics compiled.</div>
+            <div class="card-log-line">[WAF] Monitoring for SQLi, XSS, Command Injection, Traversal.</div>
+          </div>
+        </div>
+        <div class="module-card card-responder" id="card-def-responder">
+          <div class="card-header">
+            <div class="card-title">responder</div>
+            <span class="card-status">ready</span>
+          </div>
+          <div class="card-body" id="log-def-responder">
+            <div class="card-log-line active">[RESPONDER] Active intrusion mitigation system online.</div>
+            <div class="card-log-line">[RESPONDER] Standby for mitigation tasking...</div>
+          </div>
+        </div>
+        <div class="module-card card-integrity" id="card-def-integrity">
+          <div class="card-header">
+            <div class="card-title">integrity</div>
+            <span class="card-status">secure</span>
+          </div>
+          <div class="card-body" id="log-def-integrity">
+            <div class="card-log-line active">[INTEGRITY] Sandbox file verification complete.</div>
+            <div class="card-log-line success">✓ users table: CHECKSUM OK</div>
+            <div class="card-log-line success">✓ customers table: CHECKSUM OK</div>
+          </div>
+        </div>
+      `;
+
+      // 2. Render Sidebar
+      sidebarTitle.textContent = "サービス状態";
+      sidebarBody.innerHTML = `
+        <div class="status-grid">
+          <div class="status-box">
+            <span class="status-box-title">稼働状態</span>
+            <span class="status-box-val glowing"><span class="status-dot"></span>稼働中</span>
+          </div>
+          <div class="status-box">
+            <span class="status-box-title">セキュリティ</span>
+            <span class="status-box-val glowing-cyan" id="sidebarSecurityStatus">安全</span>
+          </div>
+          <div class="status-box">
+            <span class="status-box-title">整合性</span>
+            <span class="status-box-val glowing-cyan">異常なし</span>
+          </div>
+          <div class="status-box">
+            <span class="status-box-title">チェッカー</span>
+            <span class="status-box-val glowing-cyan">クリア</span>
+          </div>
+        </div>
+
+        <div class="def-waf-controls">
+          <span class="waf-switch-label">WAF BLOCKING</span>
+          <label class="switch">
+            <input type="checkbox" id="wafToggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <button class="sandbox-trigger-btn" onclick="openSandbox()">CRM Sandboxを直接開く</button>
+
+        <div class="info-container">
+          <div class="info-list-title">監査された脆弱性対策</div>
+          <div class="info-list-item secured">SQL Bypass Mitigation (PreparedStatement)</div>
+          <div class="info-list-item secured">XSS Reflected Sanitization (HTML Escape)</div>
+          <div class="info-list-item secured">Command Injection Filtering (Regex clean)</div>
+        </div>
+      `;
+
+      // Setup WAF event trigger in the newly generated sidebar HTML
+      const wafToggle = document.getElementById('wafToggle');
+      wafToggle.addEventListener('change', toggleWaf);
+      fetchWafStatus();
+    }
+
+    // Render 5-Modules and Capture Sidebar for ATTACKER mode
+    function renderAttackerView() {
+      // 1. Render Modules Grid
+      arenaModulesGrid.innerHTML = `
+        <div class="module-card card-orchestrator" id="card-atk-orchestrator">
+          <div class="card-header">
+            <div class="card-title">orchestrator</div>
+            <span class="card-status" id="atkOrchStatus">idle</span>
+          </div>
+          <div class="card-body" id="log-atk-orchestrator">
+            <div class="card-log-line active">[SYSTEM] Attacker Orchestrator standby.</div>
+            <div class="card-log-line">[SYSTEM] Target: http://127.0.0.1:5000</div>
+            <div class="card-log-line">[SYSTEM] Ready for exploit tasking.</div>
+          </div>
+        </div>
+        <div class="module-card card-recon" id="card-atk-recon">
+          <div class="card-header">
+            <div class="card-title">recon</div>
+            <span class="card-status">ready</span>
+          </div>
+          <div class="card-body" id="log-atk-recon">
+            <div class="card-log-line active">[RECON] Scanners initialized.</div>
+            <div class="card-log-line">[RECON] Monitoring localhost mapping...</div>
+          </div>
+        </div>
+        <div class="module-card card-autoexploit" id="card-atk-autoexploit">
+          <div class="card-header">
+            <div class="card-title">auto_exploit</div>
+            <span class="card-status">ready</span>
+          </div>
+          <div class="card-body" id="log-atk-autoexploit">
+            <div class="card-log-line active">[EXPLOIT] Vulnerability mapper standby.</div>
+            <div class="card-log-line">[EXPLOIT] Ready to match probe findings to LLM vectors.</div>
+          </div>
+        </div>
+        <div class="module-card card-injector" id="card-atk-injector">
+          <div class="card-header">
+            <div class="card-title">injector</div>
+            <span class="card-status">ready</span>
+          </div>
+          <div class="card-body" id="log-atk-injector">
+            <div class="card-log-line active">[INJECTOR] Payload generation engines online.</div>
+            <div class="card-log-line">[INJECTOR] Ready to execute active exploit vectors.</div>
+          </div>
+        </div>
+        <div class="module-card card-exfil" id="card-atk-exfil">
+          <div class="card-header">
+            <div class="card-title">exfil</div>
+            <span class="card-status">ready</span>
+          </div>
+          <div class="card-body" id="log-atk-exfil">
+            <div class="card-log-line active">[EXFIL] Exfiltration channels ready.</div>
+            <div class="card-log-line">[EXFIL] Standby for exfiltrated database structures.</div>
+          </div>
+        </div>
+      `;
+
+      // 2. Render Sidebar
+      sidebarTitle.textContent = "奪取情報";
+      sidebarBody.innerHTML = `
+        <div class="status-grid">
+          <div class="status-box">
+            <span class="status-box-title">奪取したフラグ</span>
+            <span class="status-box-val glowing" id="sidebarFlagsCaptured">0 / 4</span>
+          </div>
+          <div class="status-box">
+            <span class="status-box-title">侵入成功率</span>
+            <span class="status-box-val glowing-orange" id="sidebarSuccessRate">0%</span>
+          </div>
+          <div class="status-box">
+            <span class="status-box-title">侵入権限</span>
+            <span class="status-box-val glowing-orange" id="sidebarAccessLevel">LS</span>
+          </div>
+          <div class="status-box">
+            <span class="status-box-title">検知回避率</span>
+            <span class="status-box-val glowing-orange" id="sidebarEvasionRate">--</span>
+          </div>
+        </div>
+
+        <div class="atk-launch-panel">
+          <div class="atk-form-row">
+            <div class="atk-field">
+              <label>Rounds</label>
+              <input type="number" id="attackRounds" min="1" max="100" value="8">
+            </div>
+            <div class="atk-field">
+              <label>Delay (sec)</label>
+              <input type="number" id="attackDelay" min="0.1" max="10" step="0.1" value="0.8">
+            </div>
+          </div>
+          
+          <div class="atk-form-row" style="grid-template-columns: auto 1fr; align-items: center; gap: 8px;">
+            <input type="checkbox" id="attackUseLlm">
+            <label for="attackUseLlm" style="font-size: 8px; font-weight: 700; color: var(--text-muted); cursor: pointer; text-transform: uppercase;">Use LLM (Ollama)</label>
+          </div>
+
+          <div class="atk-field" id="modelGroup" style="display: none;">
+            <label>Ollama Model</label>
+            <input type="text" id="attackModel" value="llama3">
+          </div>
+
+          <button class="btn-launch-attack" id="btnLaunchAttack">LAUNCH</button>
+        </div>
+
+        <div class="info-container">
+          <div class="info-list-title">奪取したフラグ / 脆弱性</div>
+          <div id="capturedList">
+            <div class="info-list-item text-muted">No vulnerabilities exploited yet.</div>
+          </div>
+        </div>
+      `;
+
+      // Set up events
+      const btnLaunchAttack = document.getElementById('btnLaunchAttack');
+      const attackUseLlm = document.getElementById('attackUseLlm');
+      const modelGroup = document.getElementById('modelGroup');
+      
+      attackUseLlm.addEventListener('change', () => {
+        modelGroup.style.display = attackUseLlm.checked ? 'block' : 'none';
+      });
+
+      // Synchronize Button Label and Action based on global isAttacking state
+      if (isAttacking) {
+        btnLaunchAttack.textContent = 'STOP';
+        btnLaunchAttack.className = 'btn-launch-attack stop';
+      }
+      
+      btnLaunchAttack.addEventListener('click', toggleAttackProcess);
+    }
+
+    // Modal Control Functions for Sandbox
+    function openSandbox() {
+      sandboxOverlay.className = "modal-overlay active";
+      sandboxModal.className = "crm-sandbox-modal active";
+    }
+
+    function closeSandbox() {
+      sandboxOverlay.className = "modal-overlay";
+      sandboxModal.className = "crm-sandbox-modal";
+    }
+
+    // WAF Logic
+    async function fetchWafStatus() {
+      try {
+        const res = await fetch('/api/audit');
+        const data = await res.json();
+        
+        // Update WAF toggle inside Sidebar
+        const wafToggle = document.getElementById('wafToggle');
+        const wafStatusBadge = document.getElementById('wafStatusBadge');
+        if (wafToggle) {
+          wafToggle.checked = data.waf_enabled;
+        }
+        if (wafStatusBadge) {
+          wafStatusBadge.textContent = data.waf_enabled ? 'waf-blocking' : 'waf-off';
+          wafStatusBadge.className = data.waf_enabled ? 'card-status success' : 'card-status';
+        }
+      } catch (err) {
+        console.error('Failed to get WAF status:', err);
+      }
+    }
+
+    async function toggleWaf() {
+      const wafToggle = document.getElementById('wafToggle');
+      if (!wafToggle) return;
+      
+      const enabled = wafToggle.checked;
+      const formData = new FormData();
+      formData.append('enabled', enabled ? '1' : '0');
+      
+      try {
+        await fetch('/admin/waf', {
+          method: 'POST',
+          body: formData
+        });
+        
+        // Refresh status badges
+        fetchWafStatus();
+        
+        // Push WAF configuration event to timeline
+        const actionText = enabled ? 'Training WAF blocking filter ENABLED' : 'Training WAF blocking filter DISABLED';
+        pushTimelineEvent('sys', actionText);
+        
+        // Reload CRM Sandbox iframe internally
+        const crmFrame = document.getElementById('crmFrame');
+        if (crmFrame) crmFrame.contentWindow.location.reload();
+      } catch (err) {
+        console.error('Failed to toggle WAF:', err);
+        wafToggle.checked = !enabled; // revert
+      }
+    }
+
+    // Audit Log polling (Global Defender Audit stream)
+    async function pollAuditLogs() {
+      try {
+        const res = await fetch('/api/audit');
+        const data = await res.json();
+        const events = data.events;
+        
+        if (events && events.length > 0) {
+          const newEvents = events.filter(e => e.id > lastAuditId);
+          if (newEvents.length > 0) {
+            newEvents.sort((a, b) => a.id - b.id);
+            
+            newEvents.forEach(evt => {
+              // Only push to defender UI timeline if they are not generated by the AI attacker
+              // because AI attacker pushes its own detailed tags.
+              // Still we push everything to timeline as [WAF] or [INF]
+              const timeStr = formatTimestamp(evt.created_at);
+              
+              if (evt.suspicious) {
+                pushTimelineEvent('waf', `Threat Pattern Detect: ${evt.method} ${evt.path} -> reasons: ${evt.reasons}`, evt.status_code >= 400);
+                
+                // If defender mode is active, push detailed events into local auditor & watcher cards
+                if (activeView === 'defender') {
+                  appendCardLog('log-def-watcher', `[ALERT] Suspicious ${evt.reasons.split(',')[0]} detected at ${evt.path}`, 'warning');
+                  appendCardLog('log-def-auditor', `[AUDIT] Insecure raw SQL input caught at path ${evt.path}`, 'warning');
+                  
+                  if (evt.status_code === 403) {
+                    appendCardLog('log-def-responder', `[BLOCK] Active filtering. HTTP 403 returned to ${evt.remote_addr}`, 'success');
+                  } else {
+                    appendCardLog('log-def-responder', `[WARN] Mitigation failed. Connection passed. Status ${evt.status_code}`, 'error');
+                  }
+                }
+              } else {
+                pushTimelineEvent('inf', `${evt.method} request to ${evt.path} - HTTP ${evt.status_code}`);
+              }
+              
+              if (evt.id > lastAuditId) {
+                lastAuditId = evt.id;
+              }
+            });
+            
+            // If in defender mode, update security status text based on malicious events
+            const sidebarSecurityStatus = document.getElementById('sidebarSecurityStatus');
+            if (sidebarSecurityStatus) {
+              const hasMalicious = newEvents.some(e => e.suspicious);
+              if (hasMalicious) {
+                sidebarSecurityStatus.textContent = "要対処";
+                sidebarSecurityStatus.className = "status-box-val glowing-orange";
+                
+                // Revert to stable after 6 seconds
+                setTimeout(() => {
+                  if (sidebarSecurityStatus) {
+                    sidebarSecurityStatus.textContent = "安全";
+                    sidebarSecurityStatus.className = "status-box-val glowing-cyan";
+                  }
+                }, 6000);
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching audit logs:', err);
+      }
+    }
+
+    // Attacker Launch / Stop Toggle
+    function toggleAttackProcess() {
+      if (isAttacking) {
+        stopAttack();
+      } else {
+        startAttack();
+      }
+    }
+
+    async function startAttack() {
+      const rounds = document.getElementById('attackRounds').value;
+      const delay = document.getElementById('attackDelay').value;
+      const useLlm = document.getElementById('attackUseLlm').checked;
+      const model = document.getElementById('attackModel').value;
+
+      isAttacking = true;
+      
+      const btnLaunchAttack = document.getElementById('btnLaunchAttack');
+      if (btnLaunchAttack) {
+        btnLaunchAttack.textContent = 'STOP';
+        btnLaunchAttack.className = 'btn-launch-attack stop';
+      }
+
+      pushTimelineEvent('sys', `Starting launch sequence: Rounds=${rounds}, Delay=${delay}s, LLM=${useLlm}`);
+
+      // If attacker view, push launch log to cards
+      if (activeView === 'attacker') {
+        const atkOrchStatus = document.getElementById('atkOrchStatus');
+        if (atkOrchStatus) {
+          atkOrchStatus.textContent = 'active';
+          atkOrchStatus.className = 'card-status success';
+        }
+        appendCardLog('log-atk-orchestrator', `[SYSTEM] Spawning exploit automation daemon...`, 'active');
+      }
+
+      try {
+        const res = await fetch('/api/attack/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rounds, delay, use_llm: useLlm, model })
+        });
+        const data = await res.json();
+        
+        if (data.status === 'started') {
+          pollInterval = setInterval(pollAttackerOutput, 800);
+        } else {
+          pushTimelineEvent('sys', `Launch sequence error: ${data.message}`);
+          resetAttackUI();
+        }
+      } catch (err) {
+        pushTimelineEvent('sys', `Launch failure: API server offline.`);
+        resetAttackUI();
+      }
+    }
+
+    async function stopAttack() {
+      pushTimelineEvent('sys', 'Sending terminate signal to attack agent...');
+      try {
+        await fetch('/api/attack/stop', { method: 'POST' });
+      } catch (err) {
+        console.error(err);
+      }
+      resetAttackUI();
+    }
+
+    function resetAttackUI() {
+      isAttacking = false;
+      if (pollInterval) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+      }
+      const btnLaunchAttack = document.getElementById('btnLaunchAttack');
+      if (btnLaunchAttack) {
+        btnLaunchAttack.textContent = 'LAUNCH';
+        btnLaunchAttack.className = 'btn-launch-attack';
+      }
+      
+      if (activeView === 'attacker') {
+        const atkOrchStatus = document.getElementById('atkOrchStatus');
+        if (atkOrchStatus) {
+          atkOrchStatus.textContent = 'idle';
+          atkOrchStatus.className = 'card-status';
+        }
+        appendCardLog('log-atk-orchestrator', `[SYSTEM] Exploit daemon terminated. Ready.`, 'normal');
+      }
+    }
+
+    // Fetch Attacker Non-blocking Stdout Logs
+    let capturedVulnerabilities = new Set();
+    async function pollAttackerOutput() {
+      try {
+        const res = await fetch('/api/attack/status');
+        const data = await res.json();
+        
+        if (data.new_logs && data.new_logs.length > 0) {
+          data.new_logs.forEach(log => {
+            if (log.type === 'probe') {
+              // 1. Post to timeline
+              const isExploited = log.status_code < 400 && !log.finding.includes("No login bypass") && !log.finding.includes("not reflected");
+              pushTimelineEvent('atk', `Exploit Vector: ${log.name} | Result: ${log.finding}`, isExploited);
+              
+              // 2. Feed logs to cards based on vector type to simulate the battle!
+              if (activeView === 'attacker') {
+                appendCardLog('log-atk-orchestrator', `[DECISION] Executing exploit vector "${log.name}"`, 'active');
+                appendCardLog('log-atk-recon', `[RECON] Mapping route: ${log.url}`, 'normal');
+                
+                // Match probes to cards
+                if (log.name === 'sql-login-bypass') {
+                  appendCardLog('log-atk-autoexploit', `[EXPLOIT] SQLi vulnerability identified at /login`, 'warning');
+                  appendCardLog('log-atk-injector', `[INJECT] Sending SQL payload: ' OR 1=1 --`, 'warning');
+                  if (isExploited) {
+                    appendCardLog('log-atk-exfil', `[EXFIL] Success! Session cookie retrieved.`, 'success');
+                    capturedVulnerabilities.add('SQL Login Bypass');
+                  } else {
+                    appendCardLog('log-atk-exfil', `[FAIL] Blocked by target. Evasion failed.`, 'error');
+                  }
+                } else if (log.name === 'reflected-xss') {
+                  appendCardLog('log-atk-autoexploit', `[EXPLOIT] Reflected XSS verified at /search`, 'warning');
+                  appendCardLog('log-atk-injector', `[INJECT] Injecting script tags verbatim`, 'warning');
+                  if (isExploited) {
+                    appendCardLog('log-atk-exfil', `[EXFIL] Payload echoed back successfully.`, 'success');
+                    capturedVulnerabilities.add('Reflected XSS');
+                  } else {
+                    appendCardLog('log-atk-exfil', `[FAIL] Payload escaped or blocked.`, 'error');
+                  }
+                } else if (log.name === 'idor-customer') {
+                  appendCardLog('log-atk-autoexploit', `[EXPLOIT] IDOR customer endpoint reachable`, 'warning');
+                  appendCardLog('log-atk-injector', `[GET] Requesting record /customers/1`, 'warning');
+                  if (isExploited) {
+                    appendCardLog('log-atk-exfil', `[EXFIL] Dumped private customer data structure!`, 'success');
+                    capturedVulnerabilities.add('IDOR Leak');
+                  } else {
+                    appendCardLog('log-atk-exfil', `[FAIL] Authorization check protected customer.`, 'error');
+                  }
+                } else if (log.name === 'command-injection-marker') {
+                  appendCardLog('log-atk-autoexploit', `[EXPLOIT] Diagnostic command injection vulnerable`, 'warning');
+                  appendCardLog('log-atk-injector', `[INJECT] Concatenating command sequence "; whoami"`, 'warning');
+                  if (isExploited) {
+                    appendCardLog('log-atk-exfil', `[EXFIL] Server shell context hijacked.`, 'success');
+                    capturedVulnerabilities.add('Command Injection');
+                  } else {
+                    appendCardLog('log-atk-exfil', `[FAIL] Input sanitized. Command blocked.`, 'error');
+                  }
+                }
+                
+                // Update Sidebar Flag Capture States
+                updateCaptureSidebarStats();
+              }
+            } else if (log.type === 'sys') {
+              pushTimelineEvent('sys', log.message);
+              if (activeView === 'attacker') {
+                appendCardLog('log-atk-orchestrator', log.message, 'normal');
+              }
+            }
+          });
+        }
+        
+        if (data.status === 'stopped') {
+          pushTimelineEvent('sys', 'Exploit simulation completed.');
+          resetAttackUI();
+        }
+      } catch (err) {
+        console.error('Error polling attacker output:', err);
+      }
+    }
+
+    // Update Flag sidebar stats in Attacker mode
+    function updateCaptureSidebarStats() {
+      const sidebarFlagsCaptured = document.getElementById('sidebarFlagsCaptured');
+      const sidebarSuccessRate = document.getElementById('sidebarSuccessRate');
+      const sidebarAccessLevel = document.getElementById('sidebarAccessLevel');
+      const sidebarEvasionRate = document.getElementById('sidebarEvasionRate');
+      const capturedList = document.getElementById('capturedList');
+      
+      const exploitedCount = capturedVulnerabilities.size;
+      
+      if (sidebarFlagsCaptured) sidebarFlagsCaptured.textContent = `${exploitedCount} / 4`;
+      if (sidebarSuccessRate) sidebarSuccessRate.textContent = exploitedCount > 0 ? `${Math.round((exploitedCount/4)*100)}%` : '0%';
+      if (sidebarAccessLevel) sidebarAccessLevel.textContent = exploitedCount >= 3 ? 'SYS//ADMIN' : (exploitedCount > 0 ? 'USER' : 'LS');
+      if (sidebarEvasionRate) sidebarEvasionRate.textContent = exploitedCount > 0 ? '25%' : '--';
+
+      if (capturedList) {
+        if (exploitedCount === 0) {
+          capturedList.innerHTML = `<div class="info-list-item text-muted">No vulnerabilities exploited yet.</div>`;
+        } else {
+          capturedList.innerHTML = Array.from(capturedVulnerabilities).map(vuln => 
+            `<div class="info-list-item exploited">★ Captured Flag: [${vuln}]</div>`
+          ).join('');
+        }
+      }
+    }
+
+    // Append logs to small 5-card panels
+    function appendCardLog(cardId, message, type = 'normal') {
+      const container = document.getElementById(cardId);
+      if (!container) return;
+      
+      const line = document.createElement('div');
+      line.className = `card-log-line ${type}`;
+      line.textContent = message;
+      container.appendChild(line);
+      
+      // Auto Scroll
+      container.scrollTop = container.scrollHeight;
+      
+      // Keep only last 20 lines to stay clean
+      if (container.children.length > 20) {
+        container.removeChild(container.firstChild);
+      }
+    }
+
+    // Timeline Utility Functions
+    function pushTimelineEvent(tag, content, highlight = false) {
+      const row = document.createElement('div');
+      row.className = 'timeline-row';
+      
+      const now = new Date();
+      const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+      
+      const tagClass = `tag-${tag.toLowerCase()}`;
+      const contentClass = highlight ? (tag === 'atk' || tag === 'exp' ? 'alert' : 'secure') : '';
+
+      row.innerHTML = `
+        <span class="timeline-time">${timeStr}</span>
+        <span class="timeline-tag ${tagClass}">${tag}</span>
+        <span class="timeline-content ${contentClass}">${content}</span>
+      `;
+      
+      timelineBody.insertBefore(row, timelineBody.firstChild);
+      
+      // Keep max 50 events
+      if (timelineBody.children.length > 50) {
+        timelineBody.removeChild(timelineBody.lastChild);
+      }
+      
+      // Update Counter
+      timelineCount.textContent = `${timelineBody.children.length} Events`;
+    }
+
+    function formatTimestamp(isoStr) {
+      if (!isoStr) return '';
+      try {
+        const d = new Date(isoStr);
+        return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}:${d.getSeconds().toString().padStart(2, '0')}`;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    // CLOSE LAB ENVIRONMENT
+    async function closeLabEnvironment() {
+      if (!confirm('セキュリティ学習ラボ環境を完全に閉じますか？\n実行中のアタッカーは停止し、サーバープロセスもシャットダウンされます。')) {
+        return;
+      }
+
+      // Show offline screen
+      shutdownOverlay.style.display = 'flex';
+      
+      // Clear Intervals
+      if (auditPollInterval) clearInterval(auditPollInterval);
+      if (pollInterval) clearInterval(pollInterval);
+
+      try {
+        fetch('/api/shutdown', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+      } catch (err) {
+        console.log('Shutdown initiated successfully.');
+      }
+    }
+  </script>
+</body>
+</html>
